@@ -67,3 +67,26 @@ To enable completions across sessions, add the appropriate line to your shell's 
 ## Testing
 
 Run `make test` to run unit tests.
+
+## Logging und Datenschutz
+
+Der Reverse-Proxy (`fogcast-reverse-proxy`) schreibt Zugriffe der gesamten FogCast-Seite ins Docker-Log.
+IP-Adressen sind personenbezogene Daten (DSGVO), deshalb gilt:
+
+- **IP-Adressen im Access-Log sind gekürzt:** Bei IPv4 wird das letzte Oktett auf `0` gesetzt
+  (`141.37.12.85` → `141.37.12.0`), bei IPv6 bleiben nur die ersten zwei Gruppen (`2001:db8:85a3::1` → `2001:db8::`).
+  Der Header `X-Forwarded-For` und `$remote_user` werden nicht protokolliert (`nginx.conf`).
+- **Speicherdauer begrenzt:** Die Logs sind auf 3 Dateien × 10 MB begrenzt (`compose.yaml`, Treiber `json-file`)
+  und werden fortlaufend überschrieben.
+- **Error-Log:** Das Error-Log (Level `notice`) kann bei Fehlern, z. B. wenn das Rate-Limit greift,
+  vollständige IP-Adressen enthalten. Es unterliegt derselben Größenbegrenzung.
+- Die Weitergabe der echten IP an die Backends (`X-Real-IP`, `X-Forwarded-For`) und das Rate-Limit
+  (`$binary_remote_addr`, nur im Arbeitsspeicher) sind davon nicht betroffen.
+
+Logs ansehen:
+
+```bash
+docker logs fogcast-reverse-proxy
+```
+
+Die neuen Log-Optionen gelten erst, wenn der Container neu erstellt wird (`docker compose up -d`, z. B. durch das Ansible-Deployment).

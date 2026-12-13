@@ -13,6 +13,11 @@ services:
     networks:
       - proxy-net
     restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/health-check"]
       interval: 30s
